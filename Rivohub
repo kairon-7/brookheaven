@@ -1,0 +1,1184 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
+
+local LP = Players.LocalPlayer
+local KEY = "kairon-script"
+local DISCORD = "https://discord.gg/SvRYrzQT6"
+
+local State = {
+	verified = false,
+	infJump = false,
+	noclip = false,
+	fly = false,
+	flySpeed = 60,
+	speed = 16,
+	jump = 50,
+	godmode = false,
+	esp = false,
+	infStamina = false,
+}
+
+local gui
+local okGui = pcall(function()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Rivo_" .. math.random(1, 99999)
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = CoreGui
+end)
+if not okGui or not gui or not gui.Parent then
+	gui = Instance.new("ScreenGui")
+	gui.Name = "RivoHub"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.Parent = LP:WaitForChild("PlayerGui")
+end
+
+local function corner(o, r)
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r or 8); c.Parent = o; return c
+end
+local function stroke(o, col, t)
+	local s = Instance.new("UIStroke"); s.Color = col; s.Thickness = t or 1; s.Parent = o; return s
+end
+local function pad(o, n)
+	local p = Instance.new("UIPadding")
+	p.PaddingTop = UDim.new(0, n); p.PaddingBottom = UDim.new(0, n)
+	p.PaddingLeft = UDim.new(0, n); p.PaddingRight = UDim.new(0, n)
+	p.Parent = o; return p
+end
+
+local notifyBox
+local function notify(msg, kind)
+	if not msg then return end
+	if not notifyBox or not notifyBox.Parent then
+		notifyBox = Instance.new("Frame")
+		notifyBox.Name = "Notifications"
+		notifyBox.Size = UDim2.new(0, 300, 0, 300)
+		notifyBox.Position = UDim2.new(1, -320, 0, 20)
+		notifyBox.BackgroundTransparency = 1
+		notifyBox.Parent = gui
+		local l = Instance.new("UIListLayout")
+		l.Padding = UDim.new(0, 6)
+		l.SortOrder = Enum.SortOrder.LayoutOrder
+		l.Parent = notifyBox
+	end
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 32)
+	f.BackgroundColor3 = (kind == "error" and Color3.fromRGB(200,55,55))
+		or (kind == "warn" and Color3.fromRGB(200,140,40))
+		or (kind == "success" and Color3.fromRGB(45,160,90))
+		or Color3.fromRGB(60,100,200)
+	f.BorderSizePixel = 0
+	f.Parent = notifyBox
+	corner(f, 6)
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, -12, 1, 0)
+	t.Position = UDim2.new(0, 6, 0, 0)
+	t.BackgroundTransparency = 1
+	t.Text = tostring(msg)
+	t.TextColor3 = Color3.fromRGB(255,255,255)
+	t.Font = Enum.Font.GothamMedium
+	t.TextSize = 13
+	t.TextWrapped = true
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.Parent = f
+	task.delay(4, function()
+		pcall(function()
+			TweenService:Create(f, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+			TweenService:Create(t, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
+		end)
+		task.wait(0.35)
+		if f and f.Parent then f:Destroy() end
+	end)
+end
+
+local function getChar()
+	local c = LP.Character
+	if not c then return nil end
+	local h = c:FindFirstChildOfClass("Humanoid")
+	local r = c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart
+	return c, h, r
+end
+
+local function buildKeyUI()
+	local box = Instance.new("Frame")
+	box.Name = "KeyBox"
+	box.Size = UDim2.new(0, 400, 0, 360)
+	box.Position = UDim2.new(0.5, -200, 0.5, -180)
+	box.BackgroundColor3 = Color3.fromRGB(18,18,24)
+	box.BorderSizePixel = 0
+	box.Parent = gui
+	corner(box, 14)
+	stroke(box, Color3.fromRGB(150,80,255), 2)
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, 0, 0, 60)
+	title.BackgroundTransparency = 1
+	title.Text = "⚡ RIVO HUB"
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 26
+	title.TextColor3 = Color3.fromRGB(150,80,255)
+	title.Parent = box
+
+	local sub = Instance.new("TextLabel")
+	sub.Size = UDim2.new(1, -40, 0, 22)
+	sub.Position = UDim2.new(0, 20, 0, 62)
+	sub.BackgroundTransparency = 1
+	sub.Text = "Enter key to unlock"
+	sub.Font = Enum.Font.Gotham
+	sub.TextSize = 13
+	sub.TextColor3 = Color3.fromRGB(150,150,165)
+	sub.Parent = box
+
+	local discord = Instance.new("TextButton")
+	discord.Size = UDim2.new(1, -40, 0, 38)
+	discord.Position = UDim2.new(0, 20, 0, 92)
+	discord.BackgroundColor3 = Color3.fromRGB(88,101,242)
+	discord.Text = "Discord: " .. DISCORD
+	discord.TextColor3 = Color3.fromRGB(255,255,255)
+	discord.Font = Enum.Font.GothamMedium
+	discord.TextSize = 12
+	discord.BorderSizePixel = 0
+	discord.Parent = box
+	corner(discord, 8)
+	discord.MouseButton1Click:Connect(function()
+		pcall(function() setclipboard(DISCORD) end)
+		notify("Discord link copied!", "success")
+	end)
+
+	local copyB = Instance.new("TextButton")
+	copyB.Size = UDim2.new(0.5, -25, 0, 36)
+	copyB.Position = UDim2.new(0, 20, 0, 140)
+	copyB.BackgroundColor3 = Color3.fromRGB(150,80,255)
+	copyB.Text = "Copy Discord"
+	copyB.TextColor3 = Color3.fromRGB(255,255,255)
+	copyB.Font = Enum.Font.GothamMedium
+	copyB.TextSize = 13
+	copyB.BorderSizePixel = 0
+	copyB.Parent = box
+	corner(copyB, 8)
+	copyB.MouseButton1Click:Connect(function()
+		pcall(function() setclipboard(DISCORD) end)
+		notify("Discord copied!", "success")
+	end)
+
+	local getB = Instance.new("TextButton")
+	getB.Size = UDim2.new(0.5, -25, 0, 36)
+	getB.Position = UDim2.new(0.5, 5, 0, 140)
+	getB.BackgroundColor3 = Color3.fromRGB(88,101,242)
+	getB.Text = "Get Key"
+	getB.TextColor3 = Color3.fromRGB(255,255,255)
+	getB.Font = Enum.Font.GothamMedium
+	getB.TextSize = 13
+	getB.BorderSizePixel = 0
+	getB.Parent = box
+	corner(getB, 8)
+	getB.MouseButton1Click:Connect(function()
+		pcall(function() setclipboard(DISCORD) end)
+		notify("Join Discord for keys. Link copied!", "success")
+	end)
+
+	local input = Instance.new("TextBox")
+	input.Size = UDim2.new(1, -40, 0, 42)
+	input.Position = UDim2.new(0, 20, 0, 190)
+	input.BackgroundColor3 = Color3.fromRGB(10,10,15)
+	input.PlaceholderText = "Enter key..."
+	input.Text = ""
+	input.TextColor3 = Color3.fromRGB(240,240,240)
+	input.PlaceholderColor3 = Color3.fromRGB(110,110,130)
+	input.Font = Enum.Font.Gotham
+	input.TextSize = 14
+	input.BorderSizePixel = 0
+	input.ClearTextOnFocus = false
+	input.Parent = box
+	corner(input, 8)
+	pad(input, 10)
+
+	local status = Instance.new("TextLabel")
+	status.Size = UDim2.new(1, -40, 0, 22)
+	status.Position = UDim2.new(0, 20, 0, 238)
+	status.BackgroundTransparency = 1
+	status.Text = ""
+	status.Font = Enum.Font.Gotham
+	status.TextSize = 12
+	status.TextColor3 = Color3.fromRGB(150,150,165)
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.Parent = box
+
+	local verifyBtn = Instance.new("TextButton")
+	verifyBtn.Size = UDim2.new(1, -40, 0, 46)
+	verifyBtn.Position = UDim2.new(0, 20, 0, 268)
+	verifyBtn.BackgroundColor3 = Color3.fromRGB(150,80,255)
+	verifyBtn.Text = "VERIFY"
+	verifyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+	verifyBtn.Font = Enum.Font.GothamBold
+	verifyBtn.TextSize = 15
+	verifyBtn.BorderSizePixel = 0
+	verifyBtn.Parent = box
+	corner(verifyBtn, 8)
+
+	local function tryVerify()
+		if tostring(input.Text) == KEY then
+			status.Text = "✓ Valid!"
+			status.TextColor3 = Color3.fromRGB(80,200,120)
+			State.verified = true
+			task.wait(0.35)
+			box:Destroy()
+			notify("Welcome to Rivo Hub!", "success")
+			if _G.RivoOpenMain then _G.RivoOpenMain() end
+		else
+			status.Text = "✗ Invalid key"
+			status.TextColor3 = Color3.fromRGB(220,80,80)
+		end
+	end
+
+	verifyBtn.MouseButton1Click:Connect(tryVerify)
+	input.FocusLost:Connect(function(enter)
+		if enter then tryVerify() end
+	end)
+end
+
+UIS.JumpRequest:Connect(function()
+	if State.infJump then
+		local _, h = getChar()
+		if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end)
+
+RS.Stepped:Connect(function()
+	if State.noclip and LP.Character then
+		for _, p in ipairs(LP.Character:GetDescendants()) do
+			if p:IsA("BasePart") then p.CanCollide = false end
+		end
+	end
+end)
+
+local flyConn, flyBV, flyBG
+local function toggleFly()
+	State.fly = not State.fly
+	local c, h, r = getChar()
+	if not c or not r then State.fly = false; return end
+	if State.fly then
+		flyBV = Instance.new("BodyVelocity")
+		flyBV.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+		flyBV.Velocity = Vector3.new(0, 0, 0)
+		flyBV.Parent = r
+		flyBG = Instance.new("BodyGyro")
+		flyBG.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+		flyBG.P = 1000
+		flyBG.D = 100
+		flyBG.CFrame = r.CFrame
+		flyBG.Parent = r
+		flyConn = RS.RenderStepped:Connect(function()
+			if not State.fly then return end
+			local cc, _, rr = getChar()
+			if not rr or not flyBV or not flyBG then return end
+			local cam = workspace.CurrentCamera
+			local dir = Vector3.new(0, 0, 0)
+			if UIS:IsKeyDown(Enum.KeyCode.W) then dir = dir + cam.CFrame.LookVector end
+			if UIS:IsKeyDown(Enum.KeyCode.S) then dir = dir - cam.CFrame.LookVector end
+			if UIS:IsKeyDown(Enum.KeyCode.A) then dir = dir - cam.CFrame.RightVector end
+			if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
+			if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
+			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3.new(0, 1, 0) end
+			flyBV.Velocity = dir * State.flySpeed
+			flyBG.CFrame = cam.CFrame
+		end)
+		notify("Fly: ON", "success")
+	else
+		if flyConn then flyConn:Disconnect(); flyConn = nil end
+		if flyBV and flyBV.Parent then flyBV:Destroy() end
+		if flyBG and flyBG.Parent then flyBG:Destroy() end
+		flyBV, flyBG = nil, nil
+		notify("Fly: OFF", "success")
+	end
+end
+
+local espFolder
+local function clearESP()
+	if espFolder then espFolder:Destroy() end
+	espFolder = nil
+end
+
+local function buildESP()
+	clearESP()
+	espFolder = Instance.new("Folder")
+	espFolder.Name = "RivoESP"
+	espFolder.Parent = gui
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LP and plr.Character then
+			local hl = Instance.new("Highlight")
+			hl.Name = "ESP_" .. plr.UserId
+			hl.Adornee = plr.Character
+			hl.FillColor = Color3.fromRGB(255, 60, 60)
+			hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+			hl.FillTransparency = 0.6
+			hl.OutlineTransparency = 0
+			hl.Parent = espFolder
+		end
+	end
+end
+
+local function updateESP()
+	if not State.esp then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LP and plr.Character then
+			if espFolder and not espFolder:FindFirstChild("ESP_" .. plr.UserId) then
+				local hl = Instance.new("Highlight")
+				hl.Name = "ESP_" .. plr.UserId
+				hl.Adornee = plr.Character
+				hl.FillColor = Color3.fromRGB(255, 60, 60)
+				hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+				hl.FillTransparency = 0.6
+				hl.Parent = espFolder
+			end
+		end
+	end
+end
+
+Players.PlayerAdded:Connect(function(p)
+	if State.esp then
+		p.CharacterAdded:Connect(function()
+			task.wait(1)
+			updateESP()
+		end)
+	end
+end)
+Players.PlayerRemoving:Connect(function(p)
+	if espFolder then
+		local e = espFolder:FindFirstChild("ESP_" .. p.UserId)
+		if e then e:Destroy() end
+	end
+end)
+
+local godConn
+local function toggleGod()
+	State.godmode = not State.godmode
+	if State.godmode then
+		godConn = RS.Heartbeat:Connect(function()
+			local _, h = getChar()
+			if h then h.MaxHealth = math.huge; h.Health = math.huge end
+		end)
+		notify("God Mode: ON", "success")
+	else
+		if godConn then godConn:Disconnect(); godConn = nil end
+		local _, h = getChar()
+		if h then h.MaxHealth = 100; h.Health = 100 end
+		notify("God Mode: OFF", "success")
+	end
+end
+
+local function setStamina()
+	local _, h = getChar()
+	if h then
+		local stam = h:FindFirstChild("Stamina")
+		if stam then stam.Value = 100 end
+	end
+end
+RS.Heartbeat:Connect(function()
+	if State.infStamina then setStamina() end
+end)
+
+local function mkBtn(parent, text, cb, color)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 34)
+	b.BackgroundColor3 = color or Color3.fromRGB(38,38,50)
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(240,240,240)
+	b.Font = Enum.Font.GothamMedium
+	b.TextSize = 13
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = true
+	b.Parent = parent
+	corner(b, 6)
+	b.MouseButton1Click:Connect(function()
+		local ok, err = pcall(cb)
+		if not ok then notify("Error: " .. tostring(err), "error") end
+	end)
+	return b
+end
+
+local function mkToggle(parent, text, cb)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 34)
+	b.BackgroundColor3 = Color3.fromRGB(38,38,50)
+	b.Text = "◯ " .. text
+	b.TextColor3 = Color3.fromRGB(220,220,220)
+	b.Font = Enum.Font.GothamMedium
+	b.TextSize = 13
+	b.BorderSizePixel = 0
+	b.Parent = parent
+	corner(b, 6)
+	local on = false
+	b.MouseButton1Click:Connect(function()
+		on = not on
+		b.Text = (on and "● " or "◯ ") .. text
+		b.BackgroundColor3 = on and Color3.fromRGB(150,80,255) or Color3.fromRGB(38,38,50)
+		local ok, err = pcall(cb, on)
+		if not ok then notify("Error: " .. tostring(err), "error") end
+	end)
+	return b
+end
+
+local function mkSlider(parent, text, min, max, default, cb)
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, 0, 0, 46)
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 0, 18)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text .. ": " .. tostring(default)
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 13
+	lbl.TextColor3 = Color3.fromRGB(220,220,220)
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = holder
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, 0, 0, 8)
+	bar.Position = UDim2.new(0, 0, 0, 26)
+	bar.BackgroundColor3 = Color3.fromRGB(20,20,28)
+	bar.BorderSizePixel = 0
+	bar.Parent = holder
+	corner(bar, 4)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+	fill.BackgroundColor3 = Color3.fromRGB(150,80,255)
+	fill.BorderSizePixel = 0
+	fill.Parent = bar
+	corner(fill, 4)
+
+	local dragging = false
+	local function setX(x)
+		local rel = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+		local val = min + (max - min) * rel
+		fill.Size = UDim2.new(rel, 0, 1, 0)
+		lbl.Text = text .. ": " .. string.format("%.1f", val)
+		cb(val)
+	end
+	bar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			setX(i.Position.X)
+		end
+	end)
+	UIS.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			setX(i.Position.X)
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	return holder
+end
+
+local function mkLabel(parent, text, color)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 0, 26)
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 14
+	l.TextColor3 = color or Color3.fromRGB(150,80,255)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Parent = parent
+	return l
+end
+
+local function mkInput(parent, placeholder)
+	local t = Instance.new("TextBox")
+	t.Size = UDim2.new(1, 0, 0, 34)
+	t.BackgroundColor3 = Color3.fromRGB(10,10,15)
+	t.PlaceholderText = placeholder or ""
+	t.Text = ""
+	t.TextColor3 = Color3.fromRGB(240,240,240)
+	t.PlaceholderColor3 = Color3.fromRGB(110,110,130)
+	t.Font = Enum.Font.Gotham
+	t.TextSize = 13
+	t.BorderSizePixel = 0
+	t.ClearTextOnFocus = false
+	t.Parent = parent
+	corner(t, 6)
+	pad(t, 8)
+	return t
+end
+
+local TP_SPOTS = {
+	{Name = "Spawn", X = 0, Y = 20, Z = 0},
+	{Name = "Hospital", X = 200, Y = 20, Z = 0},
+	{Name = "Police Station", X = 150, Y = 20, Z = 150},
+	{Name = "Fire Station", X = 150, Y = 20, Z = -150},
+	{Name = "School", X = -150, Y = 20, Z = 150},
+	{Name = "Restaurant", X = -150, Y = 20, Z = -150},
+	{Name = "Grocery", X = 0, Y = 20, Z = 200},
+	{Name = "Bank", X = 0, Y = 20, Z = -200},
+	{Name = "Beach", X = 300, Y = 20, Z = 300},
+	{Name = "Airport", X = -300, Y = 20, Z = 300},
+	{Name = "Park", X = -300, Y = 20, Z = -300},
+	{Name = "Gas Station", X = 300, Y = 20, Z = -300},
+	{Name = "Mall", X = 400, Y = 20, Z = 0},
+	{Name = "Mountains", X = -400, Y = 20, Z = 0},
+	{Name = "Residential", X = 0, Y = 20, Z = 400},
+}
+
+local function doTP(x, y, z)
+	local c, _, r = getChar()
+	if r then
+		r.CFrame = CFrame.new(x, y, z)
+		notify("Teleported to (" .. x .. ", " .. y .. ", " .. z .. ")", "success")
+	end
+end
+
+local function doTPToPlayer(name)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP and p.Name:lower():sub(1, #name) == name:lower() and p.Character then
+			local _, _, r = p.Character:FindFirstChild("HumanoidRootPart") and p.Character, nil, p.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				local _, _, myR = getChar()
+				if myR then
+					myR.CFrame = r.CFrame + Vector3.new(0, 3, 0)
+					notify("Teleported to " .. p.Name, "success")
+				end
+			end
+			return
+		end
+	end
+	notify("Player not found.", "error")
+end
+
+local EMOTES = {
+	{Name = "Wave", Id = "rbxassetid://507770239"},
+	{Name = "Point", Id = "rbxassetid://507770453"},
+	{Name = "Dance", Id = "rbxassetid://507771019"},
+	{Name = "Dance2", Id = "rbxassetid://507776043"},
+	{Name = "Laugh", Id = "rbxassetid://507770818"},
+	{Name = "Cheer", Id = "rbxassetid://507770677"},
+	{Name = "Clap", Id = "rbxassetid://507770253"},
+	{Name = "Sit", Id = "rbxassetid://2506281703"},
+	{Name = "Sleep", Id = "rbxassetid://3576692692"},
+	{Name = "Celebrate", Id = "rbxassetid://5917459365"},
+}
+
+local function playEmote(id)
+	local c, h = getChar()
+	if not h then return end
+	local anim = h:FindFirstChildOfClass("Animator")
+	if not anim then return end
+	local a = Instance.new("Animation")
+	a.AnimationId = id
+	local t = anim:LoadAnimation(a)
+	t:Play()
+	task.delay(5, function() if a then a:Destroy() end end)
+end
+
+local function flipVehicle()
+	local c = LP.Character
+	if not c then return end
+	local seat = c:FindFirstChildOfClass("Humanoid"):FindFirstChild("Seat") or c:FindFirstChild("Seat")
+	local veh = LP.Character and LP.Character:FindFirstChildWhichIsA("Model") or nil
+	if veh then
+		local r = veh.PrimaryPart or veh:FindFirstChildWhichIsA("BasePart")
+		if r then r.CFrame = r.CFrame * CFrame.Angles(0, 0, math.rad(180)) end
+	end
+	notify("Vehicle flip attempted", "info")
+end
+
+local function boostVehicle()
+	local c = LP.Character
+	if not c then return end
+	local hum = c:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local seat = hum.SeatPart
+	if not seat then notify("Not in vehicle.", "error"); return end
+	local model = seat:FindFirstAncestorOfClass("Model")
+	if not model then return end
+	local vel = model.PrimaryPart and model.PrimaryPart:FindFirstChildOfClass("BodyVelocity")
+	if vel then vel.Velocity = vel.Velocity * 2 end
+	notify("Vehicle boosted!", "success")
+end
+
+local function giveItem(toolName)
+	local bp = LP:FindFirstChildOfClass("Backpack")
+	if not bp then return end
+	local tool = Instance.new("Tool")
+	tool.Name = toolName or "Item"
+	tool.RequiresHandle = false
+	tool.Parent = bp
+	notify("Gave item: " .. (toolName or "Item"), "success")
+end
+
+local function clearItems()
+	local bp = LP:FindFirstChildOfClass("Backpack")
+	if bp then
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") then t:Destroy() end
+		end
+	end
+	local c = LP.Character
+	if c then
+		for _, t in ipairs(c:GetChildren()) do
+			if t:IsA("Tool") then t:Destroy() end
+		end
+	end
+	notify("Items cleared.", "success")
+end
+
+local function setTime(t)
+	Lighting.ClockTime = math.clamp(tonumber(t) or 14, 0, 24)
+end
+
+local function setWeather(w)
+	if w == "Clear" then
+		Lighting.FogEnd = 100000
+		Lighting.Brightness = 2
+		for _, v in ipairs(Lighting:GetChildren()) do
+			if v:IsA("Atmosphere") then v.Density = 0.3 end
+		end
+	elseif w == "Fog" then
+		Lighting.FogEnd = 200
+		Lighting.FogStart = 20
+	elseif w == "Night" then
+		Lighting.ClockTime = 0
+		Lighting.Brightness = 0.5
+	elseif w == "Fullbright" then
+		Lighting.Ambient = Color3.fromRGB(255,255,255)
+		Lighting.OutdoorAmbient = Color3.fromRGB(255,255,255)
+		Lighting.Brightness = 3
+		Lighting.FogEnd = 100000
+		for _, v in ipairs(Lighting:GetChildren()) do
+			if v:IsA("Atmosphere") then v.Density = 0 end
+		end
+	end
+end
+
+local function tryCurrency(amount)
+	local wallet = LP:FindFirstChild("leaderstats")
+	if wallet then
+		for _, v in ipairs(wallet:GetChildren()) do
+			if v:IsA("IntValue") or v:IsA("NumberValue") then
+				if v.Name:lower():find("cash") or v.Name:lower():find("money") or v.Name:lower():find("coin") then
+					v.Value = amount
+					notify("Set " .. v.Name .. " to " .. amount, "success")
+					return
+				end
+			end
+		end
+	end
+	local stats = LP:FindFirstChild("Stats")
+	if stats then
+		for _, v in ipairs(stats:GetChildren()) do
+			if v:IsA("IntValue") or v:IsA("NumberValue") then
+				v.Value = amount
+				notify("Set " .. v.Name .. " to " .. amount, "success")
+				return
+			end
+		end
+	end
+	notify("No currency value found on this game.", "warn")
+end
+
+local function adminRe(name, action)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP and p.Name:lower():sub(1, #name) == name:lower() then
+			if action == "freeze" then
+				if p.Character then
+					local h = p.Character:FindFirstChildOfClass("Humanoid")
+					if h then h.WalkSpeed = 0; h.JumpPower = 0 end
+				end
+			elseif action == "unfreeze" then
+				if p.Character then
+					local h = p.Character:FindFirstChildOfClass("Humanoid")
+					if h then h.WalkSpeed = 16; h.JumpPower = 50 end
+				end
+			elseif action == "bring" then
+				if p.Character then
+					local _, _, r = getChar()
+					local pr = p.Character:FindFirstChild("HumanoidRootPart")
+					if r and pr then r.CFrame = pr.CFrame * CFrame.new(0, 0, -4) end
+				end
+			elseif action == "goto" then
+				if p.Character then
+					local _, _, r = getChar()
+					local pr = p.Character:FindFirstChild("HumanoidRootPart")
+					if r and pr then r.CFrame = pr.CFrame * CFrame.new(0, 0, -4) end
+				end
+			elseif action == "respawn" then
+				if p.Character then
+					local h = p.Character:FindFirstChildOfClass("Humanoid")
+					if h then h.Health = 0 end
+				end
+			end
+			notify(action .. " on " .. p.Name, "success")
+			return
+		end
+	end
+	notify("Player not found.", "error")
+end
+
+local mainFrame
+local function buildMainUI()
+	mainFrame = Instance.new("Frame")
+	mainFrame.Name = "Main"
+	mainFrame.Size = UDim2.new(0, 640, 0, 440)
+	mainFrame.Position = UDim2.new(0.5, -320, 0.5, -220)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(14,14,20)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Parent = gui
+	corner(mainFrame, 12)
+	stroke(mainFrame, Color3.fromRGB(150,80,255), 2)
+
+	local top = Instance.new("Frame")
+	top.Size = UDim2.new(1, 0, 0, 44)
+	top.BackgroundColor3 = Color3.fromRGB(20,20,28)
+	top.BorderSizePixel = 0
+	top.Parent = mainFrame
+	corner(top, 12)
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -80, 1, 0)
+	title.Position = UDim2.new(0, 16, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "⚡ RIVO HUB"
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 16
+	title.TextColor3 = Color3.fromRGB(150,80,255)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = top
+
+	local closeB = Instance.new("TextButton")
+	closeB.Size = UDim2.new(0, 30, 0, 30)
+	closeB.Position = UDim2.new(1, -38, 0, 7)
+	closeB.BackgroundColor3 = Color3.fromRGB(200,55,60)
+	closeB.Text = "X"
+	closeB.TextColor3 = Color3.fromRGB(255,255,255)
+	closeB.Font = Enum.Font.GothamBold
+	closeB.TextSize = 14
+	closeB.BorderSizePixel = 0
+	closeB.Parent = top
+	corner(closeB, 6)
+
+	local minB = Instance.new("TextButton")
+	minB.Size = UDim2.new(0, 30, 0, 30)
+	minB.Position = UDim2.new(1, -72, 0, 7)
+	minB.BackgroundColor3 = Color3.fromRGB(180,140,40)
+	minB.Text = "-"
+	minB.TextColor3 = Color3.fromRGB(255,255,255)
+	minB.Font = Enum.Font.GothamBold
+	minB.TextSize = 16
+	minB.BorderSizePixel = 0
+	minB.Parent = top
+	corner(minB, 6)
+
+	local openB = Instance.new("TextButton")
+	openB.Name = "OpenBtn"
+	openB.Size = UDim2.new(0, 56, 0, 56)
+	openB.Position = UDim2.new(0, 20, 0, 100)
+	openB.BackgroundColor3 = Color3.fromRGB(150,80,255)
+	openB.Text = "RH"
+	openB.TextColor3 = Color3.fromRGB(255,255,255)
+	openB.Font = Enum.Font.GothamBlack
+	openB.TextSize = 18
+	openB.BorderSizePixel = 0
+	openB.Visible = false
+	openB.Parent = gui
+	corner(openB, 28)
+
+	closeB.MouseButton1Click:Connect(function()
+		mainFrame.Visible = false
+		openB.Visible = true
+	end)
+	minB.MouseButton1Click:Connect(function()
+		mainFrame.Visible = false
+		openB.Visible = true
+	end)
+	openB.MouseButton1Click:Connect(function()
+		mainFrame.Visible = true
+		openB.Visible = false
+	end)
+
+	local dragging, dragStart, startPos
+	top.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = i.Position
+			startPos = mainFrame.Position
+		end
+	end)
+	UIS.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - dragStart
+			mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	local sidebar = Instance.new("Frame")
+	sidebar.Size = UDim2.new(0, 130, 1, -56)
+	sidebar.Position = UDim2.new(0, 8, 0, 48)
+	sidebar.BackgroundColor3 = Color3.fromRGB(20,20,28)
+	sidebar.BorderSizePixel = 0
+	sidebar.Parent = mainFrame
+	corner(sidebar, 8)
+
+	local sideScroll = Instance.new("ScrollingFrame")
+	sideScroll.Size = UDim2.new(1, -12, 1, -12)
+	sideScroll.Position = UDim2.new(0, 6, 0, 6)
+	sideScroll.BackgroundTransparency = 1
+	sideScroll.BorderSizePixel = 0
+	sideScroll.ScrollBarThickness = 4
+	sideScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	sideScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sideScroll.Parent = sidebar
+	local sideList = Instance.new("UIListLayout")
+	sideList.Padding = UDim.new(0, 4)
+	sideList.Parent = sideScroll
+
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, -150, 1, -56)
+	content.Position = UDim2.new(0, 142, 0, 48)
+	content.BackgroundColor3 = Color3.fromRGB(20,20,28)
+	content.BorderSizePixel = 0
+	content.Parent = mainFrame
+	corner(content, 8)
+
+	local pages = {}
+	local pageButtons = {}
+	local currentPage
+
+	local function switchPage(name)
+		if currentPage == name then return end
+		currentPage = name
+		for n, b in pairs(pageButtons) do
+			if n == name then
+				b.BackgroundColor3 = Color3.fromRGB(150,80,255)
+				b.TextColor3 = Color3.fromRGB(255,255,255)
+			else
+				b.BackgroundColor3 = Color3.fromRGB(38,38,50)
+				b.TextColor3 = Color3.fromRGB(220,220,220)
+			end
+		end
+		for n, p in pairs(pages) do
+			p.Visible = (n == name)
+		end
+	end
+
+	local function newPage(name)
+		local s = Instance.new("ScrollingFrame")
+		s.Size = UDim2.new(1, -16, 1, -16)
+		s.Position = UDim2.new(0, 8, 0, 8)
+		s.BackgroundTransparency = 1
+		s.BorderSizePixel = 0
+		s.ScrollBarThickness = 4
+		s.CanvasSize = UDim2.new(0, 0, 0, 0)
+		s.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		s.Visible = false
+		s.Parent = content
+		local l = Instance.new("UIListLayout")
+		l.Padding = UDim.new(0, 6)
+		l.Parent = s
+		pages[name] = s
+		return s
+	end
+
+	local defs = {"Home", "Movement", "Player ESP", "Teleport", "Animations", "Vehicle", "Items", "World", "Admin", "Settings"}
+	for _, n in ipairs(defs) do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(1, 0, 0, 32)
+		b.BackgroundColor3 = Color3.fromRGB(38,38,50)
+		b.Text = n
+		b.TextColor3 = Color3.fromRGB(220,220,220)
+		b.Font = Enum.Font.GothamMedium
+		b.TextSize = 13
+		b.BorderSizePixel = 0
+		b.Parent = sideScroll
+		corner(b, 6)
+		pageButtons[n] = b
+		b.MouseButton1Click:Connect(function()
+			switchPage(n)
+		end)
+	end
+
+	local home = newPage("Home")
+	mkLabel(home, "⚡ Welcome to Rivo Hub")
+	local infoBox = Instance.new("TextLabel")
+	infoBox.Size = UDim2.new(1, 0, 0, 90)
+	infoBox.BackgroundTransparency = 1
+	infoBox.Text = "Press RIGHT SHIFT to toggle this panel.\nFly: WASD + Space / LeftCtrl\nEverything runs locally on your client."
+	infoBox.Font = Enum.Font.Gotham
+	infoBox.TextSize = 13
+	infoBox.TextColor3 = Color3.fromRGB(190,190,200)
+	infoBox.TextWrapped = true
+	infoBox.TextXAlignment = Enum.TextXAlignment.Left
+	infoBox.TextYAlignment = Enum.TextYAlignment.Top
+	infoBox.Parent = home
+	mkBtn(home, "Quick: Fly Toggle", toggleFly, Color3.fromRGB(150,80,255))
+	mkBtn(home, "Quick: God Mode", toggleGod, Color3.fromRGB(150,80,255))
+	mkBtn(home, "Quick: Teleport Spawn", function() doTP(0, 20, 0) end, Color3.fromRGB(150,80,255))
+
+	local move = newPage("Movement")
+	mkLabel(move, "⚡ Speed & Jump")
+	mkSlider(move, "WalkSpeed", 8, 300, 16, function(v)
+		State.speed = v
+		local _, h = getChar()
+		if h then h.WalkSpeed = v end
+	end)
+	mkSlider(move, "JumpPower", 20, 500, 50, function(v)
+		State.jump = v
+		local _, h = getChar()
+		if h then h.JumpPower = v; h.UseJumpPower = true end
+	end)
+	mkToggle(move, "Infinite Jump", function(on)
+		State.infJump = on
+	end)
+	mkToggle(move, "Noclip", function(on)
+		State.noclip = on
+	end)
+	mkToggle(move, "God Mode", function(on)
+		if on ~= State.godmode then toggleGod() end
+	end)
+	mkToggle(move, "Infinite Stamina", function(on)
+		State.infStamina = on
+	end)
+	mkToggle(move, "Fly (WASD)", function(on)
+		if on ~= State.fly then toggleFly() end
+	end)
+	mkSlider(move, "Fly Speed", 20, 400, 60, function(v)
+		State.flySpeed = v
+	end)
+	mkBtn(move, "Reset Character", function()
+		local _, h = getChar()
+		if h then h.Health = 0 end
+	end, Color3.fromRGB(180,55,60))
+
+	local esp = newPage("Player ESP")
+	mkLabel(esp, "👁️ ESP")
+	mkToggle(esp, "Enable Player ESP", function(on)
+		State.esp = on
+		if on then buildESP() else clearESP() end
+	end)
+	mkBtn(esp, "Refresh ESP", function()
+		if State.esp then buildESP() end
+	end)
+	local pListLabel = mkLabel(esp, "Players")
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LP then
+			mkBtn(esp, "→ Go to " .. p.Name, function() doTPToPlayer(p.Name) end)
+		end
+	end
+	Players.PlayerAdded:Connect(function(p)
+		if p ~= LP and esp and esp.Parent then
+			mkBtn(esp, "→ Go to " .. p.Name, function() doTPToPlayer(p.Name) end)
+		end
+	end)
+
+	local tp = newPage("Teleport")
+	mkLabel(tp, "🚀 Preset Locations")
+	for _, s in ipairs(TP_SPOTS) do
+		mkBtn(tp, "→ " .. s.Name, function() doTP(s.X, s.Y, s.Z) end)
+	end
+	mkLabel(tp, "Custom XYZ")
+	local xBox = mkInput(tp, "X")
+	local yBox = mkInput(tp, "Y")
+	local zBox = mkInput(tp, "Z")
+	mkBtn(tp, "Teleport to XYZ", function()
+		doTP(tonumber(xBox.Text) or 0, tonumber(yBox.Text) or 20, tonumber(zBox.Text) or 0)
+	end, Color3.fromRGB(150,80,255))
+	mkLabel(tp, "Player")
+	local plBox = mkInput(tp, "Player name (partial)")
+	mkBtn(tp, "Teleport to Player", function()
+		doTPToPlayer(plBox.Text)
+	end)
+
+	local anim = newPage("Animations")
+	mkLabel(anim, "🎭 Emotes")
+	for _, e in ipairs(EMOTES) do
+		mkBtn(anim, "▶ " .. e.Name, function()
+			playEmote(e.Id)
+		end)
+	end
+	mkLabel(anim, "Custom Animation ID")
+	local idBox = mkInput(anim, "rbxassetid://...")
+	mkBtn(anim, "Play Custom", function()
+		local id = idBox.Text
+		if id and id ~= "" then playEmote(id) end
+	end, Color3.fromRGB(150,80,255))
+	mkLabel(anim, "WalkSpeed animation")
+	mkBtn(anim, "Zombie Walk", function()
+		playEmote("rbxassetid://616163682")
+	end)
+	mkBtn(anim, "Ninja Walk", function()
+		playEmote("rbxassetid://656118852")
+	end)
+
+	local veh = newPage("Vehicle")
+	mkLabel(veh, "🚗 Vehicle Controls")
+	mkBtn(veh, "Boost Current Vehicle", boostVehicle)
+	mkBtn(veh, "Flip Vehicle", flipVehicle)
+	mkBtn(veh, "Eject from Vehicle", function()
+		local _, h = getChar()
+		if h and h.SeatPart then h.Sit = false end
+	end)
+	mkLabel(veh, "Spawn Simple Car")
+	mkBtn(veh, "Spawn Car in Front", function()
+		local _, _, r = getChar()
+		if not r then return end
+		local pos = r.Position + r.CFrame.LookVector * 10
+		local car = Instance.new("Model")
+		car.Name = "RivoCar"
+		local body = Instance.new("Part")
+		body.Size = Vector3.new(4, 1, 8)
+		body.Position = pos
+		body.Color = Color3.fromRGB(200, 50, 50)
+		body.Material = Enum.Material.Metal
+		body.Parent = car
+		local seat = Instance.new("VehicleSeat")
+		seat.Size = Vector3.new(2, 1, 2)
+		seat.Position = pos + Vector3.new(0, 1, 0)
+		seat.Parent = car
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = body
+		w.Part1 = seat
+		w.Parent = seat
+		car.PrimaryPart = body
+		car.Parent = workspace
+		notify("Car spawned!", "success")
+	end, Color3.fromRGB(150,80,255))
+
+	local items = newPage("Items")
+	mkLabel(items, "🎒 Items / Tools")
+	local itemBox = mkInput(items, "Item name (e.g. Sword)")
+	mkBtn(items, "Give Item", function()
+		giveItem(itemBox.Text ~= "" and itemBox.Text or "Item")
+	end, Color3.fromRGB(150,80,255))
+	mkBtn(items, "Clear All My Tools", clearItems, Color3.fromRGB(180,55,60))
+	mkLabel(items, "Quick Tools")
+	for _, n in ipairs({"Phone", "Flashlight", "Radio", "Medkit", "Burger", "Drink"}) do
+		mkBtn(items, "Give " .. n, function() giveItem(n) end)
+	end
+
+	local world = newPage("World")
+	mkLabel(world, "🌙 Time & Weather")
+	mkBtn(world, "☀ Day (14:00)", function() setTime(14) end)
+	mkBtn(world, "🌙 Night (00:00)", function() setTime(0) end)
+	mkBtn(world, "🌅 Sunrise (06:00)", function() setTime(6) end)
+	mkBtn(world, "🌇 Sunset (18:00)", function() setTime(18) end)
+	mkSlider(world, "Time", 0, 24, 14, setTime)
+	mkLabel(world, "Weather")
+	mkBtn(world, "Clear Weather", function() setWeather("Clear") end)
+	mkBtn(world, "Foggy", function() setWeather("Fog") end)
+	mkBtn(world, "Night Mode", function() setWeather("Night") end)
+	mkBtn(world, "Fullbright", function() setWeather("Fullbright") end)
+
+	local admin = newPage("Admin")
+	mkLabel(admin, "👑 Admin Commands (Local)")
+	local tgtBox = mkInput(admin, "Player name (partial)")
+	mkBtn(admin, "Freeze Target", function() adminRe(tgtBox.Text, "freeze") end)
+	mkBtn(admin, "Unfreeze Target", function() adminRe(tgtBox.Text, "unfreeze") end)
+	mkBtn(admin, "Bring Target", function() adminRe(tgtBox.Text, "bring") end)
+	mkBtn(admin, "Goto Target", function() adminRe(tgtBox.Text, "goto") end)
+	mkBtn(admin, "Respawn Target", function() adminRe(tgtBox.Text, "respawn") end, Color3.fromRGB(180,55,60))
+	mkLabel(admin, "💰 Currency (client-side)")
+	local amtBox = mkInput(admin, "Amount (e.g. 999999)")
+	mkBtn(admin, "Set My Currency", function()
+		tryCurrency(tonumber(amtBox.Text) or 999999)
+	end, Color3.fromRGB(150,80,255))
+	mkLabel(admin, "📢 Announce (own client only)")
+	local annBox = mkInput(admin, "Message")
+	mkBtn(admin, "Show Announcement", function()
+		local msg = annBox.Text
+		if msg ~= "" then notify("[ADMIN] " .. msg, "warn") end
+	end)
+
+	local settings = newPage("Settings")
+	mkLabel(settings, "⚙ Hub Settings")
+	mkBtn(settings, "Copy Discord Link", function()
+		pcall(function() setclipboard(DISCORD) end)
+		notify("Discord copied!", "success")
+	end)
+	mkBtn(settings, "Reset Walk Speed", function()
+		State.speed = 16
+		local _, h = getChar()
+		if h then h.WalkSpeed = 16 end
+		notify("WalkSpeed reset.", "success")
+	end)
+	mkBtn(settings, "Reset Jump Power", function()
+		State.jump = 50
+		local _, h = getChar()
+		if h then h.JumpPower = 50; h.UseJumpPower = true end
+		notify("JumpPower reset.", "success")
+	end)
+	mkBtn(settings, "Reset All Toggles", function()
+		State.infJump = false
+		State.noclip = false
+		State.godmode = false
+		State.infStamina = false
+		if State.fly then toggleFly() end
+		if State.esp then clearESP() end
+		State.esp = false
+		notify("All toggles reset. Reopen pages to refresh button states.", "success")
+	end, Color3.fromRGB(180,55,60))
+	mkBtn(settings, "Unload Hub", function()
+		pcall(function() gui:Destroy() end)
+	end, Color3.fromRGB(180,55,60))
+
+	switchPage("Home")
+	mainFrame.Visible = true
+end
+
+_G.RivoOpenMain = function()
+	if not mainFrame then
+		buildMainUI()
+	else
+		mainFrame.Visible = true
+		local ob = gui:FindFirstChild("OpenBtn")
+		if ob then ob.Visible = false end
+	end
+end
+
+UIS.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		if mainFrame then
+			mainFrame.Visible = not mainFrame.Visible
+			local ob = gui:FindFirstChild("OpenBtn")
+			if ob then
+				ob.Visible = not mainFrame.Visible
+			end
+		end
+	end
+end)
+
+LP.CharacterAdded:Connect(function(c)
+	task.wait(0.6)
+	local h = c:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.WalkSpeed = State.speed
+		h.JumpPower = State.jump
+		h.UseJumpPower = true
+	end
+end)
+
+if State.verified then
+	buildMainUI()
+else
+	buildKeyUI()
+end
+
+notify("Rivo Hub loaded. Key: kairon-script", "info")
