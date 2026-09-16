@@ -8,7 +8,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local LP = Players.LocalPlayer
 local KEY = "kairon-script"
-local DISCORD = "https://discord.gg/SvRYrzQT6"
+local DISCORD = "https://discord.gg/zbr4VaYrhH"
 
 local State = {
 	verified = false,
