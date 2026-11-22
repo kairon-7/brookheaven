@@ -5,7 +5,7 @@ local UIS = game:GetService("UserInputService")
 
 local Player = Players.LocalPlayer
 local KEY = "uasydywerbh372"
-local KEY_LINK = "https://discord.gg/4QskTMyWgk"
+local KEY_LINK = "https://link-center.net/10507362/vQpfaJU1FtcU"
 
 local PURPLE = Color3.fromRGB(150, 80, 255)
 local DARK = Color3.fromRGB(18, 18, 26)
